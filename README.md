@@ -9,6 +9,7 @@ Requirements: Docker with Compose and a local `.env` defining `DB_PASSWORD` (opt
 ```sh
 docker compose up -d --build
 sh tests/check-config.sh
+python3 tests/check-runtime.py
 ```
 
 Open http://localhost:8080 (or your configured port). Complete the web installer:
