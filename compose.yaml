@@ -1,0 +1,54 @@
+name: ap3-moodle
+
+x-moodle: &moodle
+  image: ap3-moodle:local
+  build:
+    context: .
+  volumes:
+    - moodlecode:/var/www/html
+    - moodledata:/var/moodledata
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16.13-bookworm
+    environment:
+      POSTGRES_DB: moodle
+      POSTGRES_USER: moodle
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U moodle -d moodle']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  moodle:
+    <<: *moodle
+    ports:
+      - '127.0.0.1:${MOODLE_PORT:-8080}:80'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  cron:
+    <<: *moodle
+    user: www-data
+    entrypoint: [/bin/sh, -c]
+    command:
+      - |
+        while true; do
+          if [ -f /var/www/html/config.php ]; then
+            php /var/www/html/admin/cli/cron.php
+          fi
+          sleep 60
+        done
+    depends_on:
+      - moodle
+
+volumes:
+  dbdata:
+  moodlecode:
+  moodledata:
